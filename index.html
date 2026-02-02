@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Multiverso do Spider — Landing Interativa</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/daisyui@4.12.14/dist/full.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <style>
+        /* Core visuals & animations */
+        :root{
+            --glass: rgba(255,255,255,0.06);
+            --glass-2: rgba(255,255,255,0.04);
+        }
+        body { 
+            background-image: radial-gradient( circle at 10% 20%, rgba(255,0,80,0.06), transparent 20%),
+                              radial-gradient( circle at 90% 80%, rgba(30,144,255,0.04), transparent 22%); 
+        }
+        /* Decorative spider web */
+        .web {
+            background:
+              radial-gradient(circle at 20% 20%, rgba(255,255,255,0.02), transparent 10%),
+              url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600"><g stroke="%23ffffff" stroke-opacity="0.06" fill="none" stroke-width="1"><circle cx="300" cy="300" r="200"/><circle cx="300" cy="300" r="140"/><circle cx="300" cy="300" r="80"/><path d="M300 100 L300 500"/><path d="M120 300 L480 300"/><path d="M160 160 L440 440"/><path d="M440 160 L160 440"/></g></svg>');
+            background-size: cover;
+        }
+        /* Floating shapes */
+        .floating {
+            transform-origin: center;
+            animation: float 6s ease-in-out infinite;
+        }
+        .floating.slow { animation-duration: 12s; }
+        @keyframes float {
+            0% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-12px) rotate(6deg); }
+            100% { transform: translateY(0) rotate(0deg); }
+        }
+        /* Entrance */
+        .reveal {
+            transform: translateY(12px);
+            opacity: 0;
+            transition: all 600ms cubic-bezier(.22,.9,.33,1);
+        }
+        .reveal.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+        /* Card hover */
+        .feature-card {
+            transition: transform .35s cubic-bezier(.22,.9,.33,1), box-shadow .35s;
+            will-change: transform;
+        }
+        .feature-card:hover {
+            transform: scale(1.05) translateY(-6px);
+            box-shadow: 0 18px 50px rgba(2,6,23,0.35);
+        }
+        /* Overlay for protected app */
+        .protected-overlay {
+            background: linear-gradient(90deg, rgba(2,6,23,0.6), rgba(34,44,88,0.45));
+            backdrop-filter: blur(6px);
+        }
+        /* hero spider glyph */
+        .spider-glyph {
+            filter: drop-shadow(0 6px 18px rgba(0,0,0,0.45));
+            transform-origin: center;
+            transition: transform .45s ease;
+        }
+        .cta-pulse {
+            animation: pulse 2.8s infinite;
+        }
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(59,130,246,0.18); }
+            70% { box-shadow: 0 0 0 14px rgba(59,130,246,0); }
+            100% { box-shadow: 0 0 0 0 rgba(59,130,246,0); }
+        }
+        /* small responsive tweaks */
+        @media (min-width: 768px){
+            .hero-title { text-wrap: balance; }
+        }
+        /* disabled look for gated features */
+        .locked {
+            pointer-events: auto;
+        }
+        .disabled-blur {
+            filter: blur(2px) saturate(.9);
+            opacity: 0.9;
+        }
+        /* navbar animated underline */
+        .nav-underline {
+            height: 3px;
+            border-radius: 99px;
+            transition: width .32s, left .32s;
+            position: absolute;
+            bottom: 6px;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-base-100 to-base-200 min-h-screen leading-relaxed antialiased">
+    <!-- Top Navigation -->
+    <header class="sticky top-0 z-40">
+        <div class="navbar bg-transparent px-4 md:px-8 lg:px-16 py-3">
+            <div class="flex-1 items-center">
+                <a class="btn btn-ghost normal-case text-xl md:text-2xl font-bold flex items-center gap-3" href="#" data-link="home" onclick="navigate('home')">
+                    <span class="bg-gradient-to-r from-accent to-primary text-transparent bg-clip-text">Multiverso</span>
+                    <span class="text-sm text-muted">do Spider</span>
+                    <i class="fa-solid fa-spider text-primary ml-2"></i>
+                </a>
+            </div>
+            <div class="flex-none lg:flex hidden">
+                <nav class="menu menu-horizontal px-1 text-sm relative">
+                    <a class="menu-item px-4 py-2 cursor-pointer" data-link="home" onclick="navigate('home')">Home</a>
+                    <a class="menu-item px-4 py-2 cursor-pointer" data-link="features" onclick="navigate('features')">Recursos</a>
+                    <a class="menu-item px-4 py-2 cursor-pointer" data-link="gallery" onclick="navigate('gallery')">Galeria</a>
+                    <a class="menu-item px-4 py-2 cursor-pointer" data-link="app" onclick="navigate('app')">App</a>
+                    <a class="menu-item px-4 py-2 cursor-pointer" data-link="about" onclick="navigate('about')">Sobre</a>
+                    <a class="menu-item px-4 py-2 cursor-pointer" data-link="contact" onclick="navigate('contact')">Contato</a>
+                    <div id="nav-underline" class="nav-underline bg-gradient-to-r from-primary to-secondary" style="width:0;left:0;"></div>
+                </nav>
+            </div>
+            <div class="flex-none">
+                <div id="auth-controls" class="flex items-center gap-3">
+                    <button id="btn-login" class="btn btn-outline btn-primary btn-sm" onclick="openLoginModal()">Entrar</button>
+                    <button id="btn-logout" class="btn btn-ghost btn-sm hidden" onclick="logout()">
+                        <i class="fa-solid fa-user-check mr-2"></i><span id="user-name">Você</span>
+                    </button>
+                </div>
+                <div class="lg:hidden ml-2">
+                    <button class="btn btn-square btn-ghost" onclick="toggleMobileNav()">
+                        <i class="fa-solid fa-bars"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+        <!-- Mobile nav -->
+        <div id="mobile-nav" class="hidden lg:hidden bg-base-200 px-4 py-3 shadow-md">
+            <div class="flex flex-col gap-2">
+                <a class="px-3 py-2 rounded hover:bg-base-100" onclick="navigate('home'); toggleMobileNav()">Home</a>
+                <a class="px-3 py-2 rounded hover:bg-base-100" onclick="navigate('features'); toggleMobileNav()">Recursos</a>
+                <a class="px-3 py-2 rounded hover:bg-base-100" onclick="navigate('gallery'); toggleMobileNav()">Galeria</a>
+                <a class="px-3 py-2 rounded hover:bg-base-100" onclick="navigate('app'); toggleMobileNav()">App</a>
+                <a class="px-3 py-2 rounded hover:bg-base-100" onclick="navigate('about'); toggleMobileNav()">Sobre</a>
+                <a class="px-3 py-2 rounded hover:bg-base-100" onclick="navigate('contact'); toggleMobileNav()">Contato</a>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN CONTAINER -->
+    <main class="mx-auto max-w-7xl px-4 md:px-8 lg:px-16 pt-8">
+        <div id="main-content" class="space-y-12">
+            <!-- Home (initial) -->
+            <section id="home" class="grid grid-cols-1 md:grid-cols-2 items-center gap-8 lg:gap-12">
+                <!-- HERO LEFT -->
+                <div class="relative z-10 pt-6 md:pt-12">
+                    <div class="mb-4 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-gradient-to-r from-accent to-primary text-white text-xs font-semibold shadow-md">
+                        <i class="fa-solid fa-globe"></i>
+                        Multiverso — Totalmente gratuito
+                    </div>
+                    <h1 class="hero-title text-4xl md:text-6xl font-bold leading-tight tracking-tight text-neutral content-title reveal show">
+                        Imersão no Multiverso do Spider — Experimente todas as realidades
+                    </h1>
+                    <p class="mt-4 text-base md:text-lg text-neutral/80 reveal show" style="transition-delay:120ms">
+                        Explore realidades alternativas, colecione versões do Spider e interaja com um app protegido por login — gratuito e sem planos de assinatura.
+                    </p>
+
+                    <div class="mt-6 flex gap-3">
+                        <button id="cta-open" class="btn btn-primary btn-lg cta-pulse" onclick="navigate('app')">
+                            <i class="fa-solid fa-play mr-2"></i>Abrir App
+                        </button>
+                        <button class="btn btn-ghost btn-lg" onclick="navigate('features')">
+                            <i class="fa-solid fa-shield-virus mr-2"></i>Explorar Recursos
+                        </button>
+                    </div>
+
+                    <div class="mt-8 grid grid-cols-2 gap-3 md:grid-cols-4">
+                        <div class="badge badge-outline badge-lg">100% Free</div>
+                        <div class="badge badge-primary badge-lg">Sem assinaturas</div>
+                        <div class="badge badge-secondary badge-lg">Mobile First</div>
+                        <div class="badge badge-accent badge-lg">Visual Impactante</div>
+                    </div>
+
+                    <div class="mt-8 reveal show" style="transition-delay:240ms">
+                        <div class="card bg-gradient-to-r from-primary to-secondary text-white p-4 shadow-2xl">
+                            <div class="flex items-center gap-4">
+                                <div class="avatar">
+                                    <div class="w-16 h-16 rounded-full bg-base-100 flex items-center justify-center text-2xl">
+                                        <i class="fa-solid fa-user-astronaut text-primary"></i>
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="font-bold">Acesso seguro</div>
+                                    <div class="text-sm opacity-70">Seu progresso é salvo localmente. Login simples e rápido.</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- HERO RIGHT (visual) -->
+                <div class="relative web overflow-visible flex items-center justify-center">
+                    <!-- Overlapping shapes for composition -->
+                    <div class="absolute -left-6 -top-6 w-40 h-40 rounded-2xl bg-gradient-to-r from-accent to-primary opacity-80 transform rotate-12 floating"></div>
+                    <div class="absolute right-4 top-8 w-36 h-36 rounded-full bg-gradient-to-r from-base-100 to-primary/10 opacity-80 floating slow"></div>
+
+                    <div class="relative max-w-md w-full">
+                        <div class="relative bg-gradient-to-tr from-base-100 to-base-200 p-6 md:p-8 rounded-3xl shadow-2xl protected-overlay">
+                            <!-- Composite scene -->
+                            <div class="absolute -top-8 -right-8 w-28 h-28 rounded-full bg-gradient-to-r from-primary to-secondary opacity-80 blur-sm"></div>
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <div class="text-xs text-neutral/60">Versão ativa</div>
+                                    <div class="text-lg font-semibold text-white">Spider-Verse Alpha</div>
+                                </div>
+                                <div class="text-right">
+                                    <div class="text-sm text-neutral/60">Universos</div>
+                                    <div class="text-2xl font-bold text-white">∞</div>
+                                </div>
+                            </div>
+
+                            <div class="mt-6 relative">
+                                <!-- layered cards -->
+                                <div class="rounded-xl overflow-hidden" style="height:280px;">
+                                    <div class="absolute inset-0 bg-gradient-to-br from-accent to-primary opacity-70 mix-blend-screen"></div>
+                                    <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
+                                        <svg class="w-36 h-36 spider-glyph" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+                                            <path fill="#0ea5e9" d="M32 4c-2 6-6 10-12 12 6 2 10 6 12 12 2-6 6-10 12-12-6-2-10-6-12-12z"/>
+                                            <path fill="#ef4444" d="M32 12c-1 3-3 5-6 6 3 1 5 3 6 6 1-3 3-5 6-6-3-1-5-3-6-6z" opacity=".95"/>
+                                            <circle cx="32" cy="34" r="8" fill="#0f172a" opacity="0.25"/>
+                                        </svg>
+                                    </div>
+                                    <div class="absolute bottom-4 left-4 right-4">
+                                        <div class="flex items-end gap-4">
+                                            <div class="w-2/3">
+                                                <div class="text-white font-semibold">Realidade: 2099</div>
+                                                <div class="text-xs text-white/70">Cyber-Spider dominando as ruas neon</div>
+                                            </div>
+                                            <div class="w-1/3 text-right">
+                                                <div class="text-xs text-white/80">Nível</div>
+                                                <div class="text-2xl font-bold text-white">17</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <!-- floating mini cards -->
+                                <div class="absolute right-3 -bottom-8 w-36 p-3 rounded-xl bg-base-100 shadow transform rotate-6 hidden md:block">
+                                    <div class="text-xs text-neutral/70">Coleção</div>
+                                    <div class="text-sm font-semibold">Máscara Multiversal</div>
+                                </div>
+                            </div>
+
+                            <div class="mt-6 flex items-center justify-between gap-3">
+                                <div class="flex items-center gap-3">
+                                    <div class="badge badge-success">Gratuito</div>
+                                    <div class="badge badge-outline">Sem login obrigatório para explorar</div>
+                                </div>
+                                <div>
+                                    <button class="btn btn-sm btn-accent" onclick="openLoginModal()">Entrar para usar</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- small footer card -->
+                        <div class="mt-6 text-sm text-neutral/70">
+                            Dica: toque em "App" no menu para acessar funcionalidades (requer login).
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- FEATURES (default shown via navigation) -->
+            <section id="features" class="hidden">
+                <div class="mb-6 flex items-center justify-between">
+                    <div>
+                        <h2 class="text-2xl md:text-3xl font-bold">Recursos do Multiverso</h2>
+                        <p class="text-neutral/70 mt-1">Mergulhe em mecânicas ricas e visual cinematográfico.</p>
+                    </div>
+                    <div>
+                        <div class="stats shadow">
+                            <div class="stat">
+                                <div class="stat-figure text-primary">
+                                    <i class="fa-solid fa-earth-americas text-2xl"></i>
+                                </div>
+                                <div class="stat-value">∞</div>
+                                <div class="stat-desc">Realidades</div>
+                            </div>
+                            <div class="stat">
+                                <div class="stat-figure text-secondary">
+                                    <i class="fa-solid fa-bolt text-2xl"></i>
+                                </div>
+                                <div class="stat-value">0</div>
+                                <div class="stat-desc">Pagamentos</div>
+                            </div>
+                            <div class="stat">
+                                <div class="stat-figure text-accent">
+                                    <i class="fa-solid fa-mobile-screen-button text-2xl"></i>
+                                </div>
+                                <div class="stat-value">100%</div>
+                                <div class="stat-desc">Mobile First</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                    <div class="card p-6 feature-card bg-base-100 rounded-xl">
+                        <div class="flex items-start gap-4">
+                            <div class="text-3xl text-primary"><i class="fa-solid fa-vr-cardboard"></i></div>
+                            <div>
+                                <h3 class="font-semibold">Exploração Multiversal</h3>
+                                <p class="text-sm text-neutral/70 mt-1">Navegue por realidades com histórias distintas e desafios únicos.</p>
+                                <div class="mt-3">
+                                    <span class="badge badge-outline">Imersivo</span>
+                                    <span class="badge badge-primary">Interativo</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card p-6 feature-card bg-base-100 rounded-xl">
+                        <div class="flex items-start gap-4">
+                            <div class="text-3xl text-secondary"><i class="fa-solid fa-code-branch"></i></div>
+                            <div>
+                                <h3 class="font-semibold">Coleção e Customização</h3>
+                                <p class="text-sm text-neutral/70 mt-1">Colete trajes, gadgets e evolua suas versões do Spider.</p>
+                                <div class="mt-3">
+                                    <span class="badge badge-secondary">Personalizável</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card p-6 feature-card bg-base-100 rounded-xl">
+                        <div class="flex items-start gap-4">
+                            <div class="text-3xl text-accent"><i class="fa-solid fa-shield"></i></div>
+                            <div>
+                                <h3 class="font-semibold">Segurança Local</h3>
+                                <p class="text-sm text-neutral/70 mt-1">Progresso salvo localmente com opção de login para sincronizar no dispositivo.</p>
+                                <div class="mt-3">
+                                    <span class="badge badge-accent">Privado</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card p-6 feature-card bg-base-100 rounded-xl">
+                        <div class="flex items-start gap-4">
+                            <div class="text-3xl text-primary"><i class="fa-solid fa-bolt-lightning"></i></div>
+                            <div>
+                                <h3 class="font-semibold">Performance e Animações</h3>
+                                <p class="text-sm text-neutral/70 mt-1">Interface fluida, animações ricas e otimização mobile-first.</p>
+                                <div class="mt-3">
+                                    <span class="badge badge-primary">60fps</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- GALLERY -->
+            <section id="gallery" class="hidden">
+                <div class="mb-6">
+                    <h2 class="text-2xl md:text-3xl font-bold">Galeria Multiversal</h2>
+                    <p class="text-neutral/70 mt-1">Visuais, concept art e trajes alternativos.</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <figure class="card image-full bg-gradient-to-r from-primary to-secondary overflow-hidden transform hover:scale-105 transition-all">
+                        <img src="https://images.unsplash.com/photo-1546411038-4e0e1a0c2b12?q=80&w=1400&auto=format&fit=crop&ixlib=rb-4.0.3&s=b9ab7c0f5a762a7f8b2f8a5a9d7cc2b8" alt="spider-1" class="opacity-90">
+                        <div class="card-body text-white p-6">
+                            <h3 class="card-title">Neo-Tóquio</h3>
+                            <p>Trilha neon e teias cibernéticas.</p>
+                        </div>
+                    </figure>
+
+                    <figure class="card image-full bg-gradient-to-r from-accent to-primary overflow-hidden transform hover:scale-105 transition-all">
+                        <img src="https://images.unsplash.com/photo-1601758123927-6c8f8595f6b4?q=80&w=1400&auto=format&fit=crop&ixlib=rb-4.0.3&s=58b9b5b2a5f0a4f9c1a9d8c3cc4a9d4b" alt="spider-2" class="opacity-90">
+                        <div class="card-body text-white p-6">
+                            <h3 class="card-title">Realidade 2099</h3>
+                            <p>Cyber suit experimental.</p>
+                        </div>
+                    </figure>
+
+                    <figure class="card image-full bg-gradient-to-r from-primary to-secondary overflow-hidden transform hover:scale-105 transition-all">
+                        <img src="https://images.unsplash.com/photo-1549880338-65ddcdfd017b?q=80&w=1400&auto=format&fit=crop&ixlib=rb-4.0.3&s=4e3d2a832f5d8b2e1b3e9ea2c8c4b6a1" alt="spider-3" class="opacity-90">
+                        <div class="card-body text-white p-6">
+                            <h3 class="card-title">Clássico Urbano</h3>
+                            <p>Roubo no topo dos prédios.</p>
+                        </div>
+                    </figure>
+
+                    <figure class="card p-4 bg-base-100 rounded-xl feature-card">
+                        <div class="flex items-center gap-4">
+                            <div class="w-16 h-16 rounded-lg bg-gradient-to-r from-primary to-secondary flex items-center justify-center text-white">
+                                <i class="fa-solid fa-mask-ventilator text-2xl"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-semibold">Trajes</h4>
+                                <p class="text-sm text-neutral/70">Colecione e combine cores e habilidades.</p>
+                            </div>
+                        </div>
+                    </figure>
+
+                    <figure class="card p-4 bg-base-100 rounded-xl feature-card">
+                        <div class="flex items-center gap-4">
+                            <div class="w-16 h-16 rounded-lg bg-gradient-to-r from-accent to-primary flex items-center justify-center text-white">
+                                <i class="fa-solid fa-atom text-2xl"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-semibold">Gadgets</h4>
+                                <p class="text-sm text-neutral/70">Dispositivos que alteram jogabilidade e narrativa.</p>
+                            </div>
+                        </div>
+                    </figure>
+
+                    <figure class="card p-4 bg-base-100 rounded-xl feature-card">
+                        <div class="flex items-center gap-4">
+                            <div class="w-16 h-16 rounded-lg bg-gradient-to-r from-primary to-secondary flex items-center justify-center text-white">
+                                <i class="fa-solid fa-globe text-2xl"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-semibold">Mapas</h4>
+                                <p class="text-sm text-neutral/70">Ambientes dinâmicos e secretos para descobrir.</p>
+                            </div>
+                        </div>
+                    </figure>
+                </div>
+            </section>
+
+            <!-- APP (protected) -->
+            <section id="app" class="hidden">
+                <div class="mb-6 flex items-center justify-between">
+                    <div>
+                        <h2 class="text-2xl md:text-3xl font-bold">App Multiversal — Ferramentas</h2>
+                        <p class="text-neutral/70 mt-1">Funcionalidades ricas — requer login para uso completo.</p>
+                    </div>
+                </div>
+
+                <div id="app-body" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Left: interactive tools -->
+                    <div id="app-tools" class="card p-6 rounded-xl bg-base-100 shadow-lg disabled-blur" aria-hidden="true">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <h3 class="font-semibold">Simulador de Realidade</h3>
+                                <p class="text-sm text-neutral/70">Combine parâmetros para gerar universos.</p>
+                            </div>
+                            <div>
+                                <span class="badge badge-outline">Beta</span>
+                            </div>
+                        </div>
+
+                        <div class="mt-4">
+                            <label class="label"><span class="label-text">Intensidade de Anomalia</span></label>
+                            <input type="range" min="0" max="100" value="42" class="range range-primary">
+                            <div class="flex items-center gap-3 mt-4">
+                                <button class="btn btn-primary" onclick="useTool('simulator')">Gerar Universo</button>
+                                <button class="btn btn-ghost" onclick="useTool('randomize')">Aleatório</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right: profile & collection -->
+                    <div id="app-collection" class="card p-6 rounded-xl bg-base-100 shadow-lg disabled-blur" aria-hidden="true">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <h3 class="font-semibold">Coleção</h3>
+                                <p class="text-sm text-neutral/70">Trabalhe com itens que você coletou.</p>
+                            </div>
+                            <div>
+                                <span class="badge badge-primary">Local</span>
+                            </div>
+                        </div>
+
+                        <div class="mt-4 grid grid-cols-3 gap-3">
+                            <div class="rounded-lg p-3 bg-gradient-to-r from-primary to-secondary text-white text-center">
+                                <div class="text-lg font-bold">Máscara</div>
+                                <div class="text-xs opacity-80">x1</div>
+                            </div>
+                            <div class="rounded-lg p-3 bg-base-200 text-center">
+                                <div class="text-lg font-bold">Garras</div>
+                                <div class="text-xs opacity-80">x0</div>
+                            </div>
+                            <div class="rounded-lg p-3 bg-base-200 text-center">
+                                <div class="text-lg font-bold">Jetpack</div>
+                                <div class="text-xs opacity-80">x2</div>
+                            </div>
+                        </div>
+
+                        <div class="mt-6">
+                            <button class="btn btn-accent" onclick="useTool('equip')">Equipar Item</button>
+                            <button class="btn btn-outline ml-3" onclick="openLoginModal()">Sincronizar (Login)</button>
+                        </div>
+                    </div>
+
+                    <!-- Protected notice -->
+                    <div id="app-protection" class="col-span-full p-6 rounded-xl border border-dashed border-neutral/10 flex items-center gap-4">
+                        <i class="fa-solid fa-lock text-2xl text-neutral/60"></i>
+                        <div>
+                            <div class="font-semibold">Funcionalidades protegidas</div>
+                            <div class="text-sm text-neutral/70">Você precisa entrar para desbloquear o app. É gratuito — sem planos.</div>
+                        </div>
+                        <div class="ml-auto">
+                            <button class="btn btn-primary" onclick="openLoginModal()">Entrar</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ABOUT -->
+            <section id="about" class="hidden">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="col-span-2">
+                        <h2 class="text-2xl md:text-3xl font-bold">Sobre o Projeto</h2>
+                        <p class="text-neutral/70 mt-2">Uma experiência front-end inspirada no Multiverso do Spider — foco em design, composição e técnica. Projeto 100% gratuito, sem assinaturas.</p>
+
+                        <div class="mt-6 grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div class="card p-4 bg-base-100 rounded-xl feature-card">
+                                <h4 class="font-semibold">Design Composicional</h4>
+                                <p class="text-sm text-neutral/70 mt-1">Sobreposição de blocos, posicionamento absoluto e camadas para criar profundidade visual.</p>
+                            </div>
+                            <div class="card p-4 bg-base-100 rounded-xl feature-card">
+                                <h4 class="font-semibold">Técnica Mobile First</h4>
+                                <p class="text-sm text-neutral/70 mt-1">Construído para mobile primeiro, responsivo até grandes telas (até 4K).</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-span-1">
+                        <div class="card p-4 bg-gradient-to-r from-accent to-primary text-white rounded-xl">
+                            <h4 class="font-semibold">Valores</h4>
+                            <ul class="mt-3 text-sm">
+                                <li class="flex items-center gap-2"><i class="fa-solid fa-check text-white"></i>Gratuito</li>
+                                <li class="flex items-center gap-2"><i class="fa-solid fa-check text-white"></i>Sem Planos</li>
+                                <li class="flex items-center gap-2"><i class="fa-solid fa-check text-white"></i>Foco em UX</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- CONTACT -->
+            <section id="contact" class="hidden">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <h2 class="text-2xl md:text-3xl font-bold">Fale Conosco</h2>
+                        <p class="text-neutral/70 mt-1">Sugestões, feedback ou report de bugs — nós adoramos ouvir.</p>
+
+                        <div class="mt-6 card p-6 bg-base-100 rounded-xl">
+                            <form onsubmit="event.preventDefault(); alert('Formulário enviado (mock).');">
+                                <div class="form-control">
+                                    <label class="label"><span class="label-text">Nome</span></label>
+                                    <input type="text" placeholder="Seu nome" class="input input-bordered focus:input-primary" required>
+                                </div>
+                                <div class="form-control mt-3">
+                                    <label class="label"><span class="label-text">Email</span></label>
+                                    <input type="email" placeholder="seu@exemplo.com" class="input input-bordered focus:input-primary" required>
+                                </div>
+                                <div class="form-control mt-3">
+                                    <label class="label"><span class="label-text">Mensagem</span></label>
+                                    <textarea class="textarea textarea-bordered focus:textarea-primary" placeholder="Escreva sua mensagem..." rows="4"></textarea>
+                                </div>
+                                <div class="mt-4">
+                                    <button class="btn btn-primary">Enviar</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="card p-6 bg-base-100 rounded-xl">
+                            <h4 class="font-semibold">Endereço</h4>
+                            <p class="text-sm text-neutral/70 mt-1">R. Exemplo, 123 — Cidade Multiversal</p>
+
+                            <h4 class="font-semibold mt-4">Redes</h4>
+                            <div class="mt-2 flex items-center gap-3">
+                                <a class="btn btn-square btn-ghost" href="#"><i class="fa-brands fa-twitter"></i></a>
+                                <a class="btn btn-square btn-ghost" href="#"><i class="fa-brands fa-discord"></i></a>
+                                <a class="btn btn-square btn-ghost" href="#"><i class="fa-brands fa-github"></i></a>
+                            </div>
+
+                            <h4 class="font-semibold mt-6">Suporte</h4>
+                            <p class="text-sm text-neutral/70 mt-1">support@multiversospider.example</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="mt-12">
+        <div class="mx-auto max-w-7xl px-4 md:px-8 lg:px-16 py-8 border-t">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div>
+                    <div class="flex items-center gap-3">
+                        <div class="bg-gradient-to-r from-accent to-primary text-white rounded-full w-12 h-12 flex items-center justify-center">
+                            <i class="fa-solid fa-spider"></i>
+                        </div>
+                        <div>
+                            <div class="font-bold">Multiverso do Spider</div>
+                            <div class="text-sm text-neutral/70">Imersão front-end — grátis</div>
+                        </div>
+                    </div>
+                    <p class="text-sm text-neutral/70 mt-4">Use com responsabilidade. Conteúdo fictício para demonstração técnica.</p>
+                </div>
+
+                <div class="flex justify-between md:justify-center gap-6">
+                    <div>
+                        <h5 class="font-semibold">Produto</h5>
+                        <ul class="mt-3 text-sm text-neutral/70 space-y-2">
+                            <li><a onclick="navigate('features')" class="cursor-pointer">Recursos</a></li>
+                            <li><a onclick="navigate('gallery')" class="cursor-pointer">Galeria</a></li>
+                            <li><a onclick="navigate('app')" class="cursor-pointer">App</a></li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h5 class="font-semibold">Empresa</h5>
+                        <ul class="mt-3 text-sm text-neutral/70 space-y-2">
+                            <li><a onclick="navigate('about')" class="cursor-pointer">Sobre</a></li>
+                            <li><a onclick="navigate('contact')" class="cursor-pointer">Contato</a></li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="text-right md:text-left">
+                    <h5 class="font-semibold">Siga</h5>
+                    <div class="mt-3 flex items-center justify-end md:justify-start gap-3">
+                        <a class="btn btn-ghost btn-sm" href="#"><i class="fa-brands fa-twitter"></i></a>
+                        <a class="btn btn-ghost btn-sm" href="#"><i class="fa-brands fa-discord"></i></a>
+                        <a class="btn btn-ghost btn-sm" href="#"><i class="fa-brands fa-github"></i></a>
+                    </div>
+                    <div class="mt-6 text-sm text-neutral/60">© <span id="year"></span> Multiverso do Spider — Todos os direitos reservados</div>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- LOGIN MODAL -->
+    <div id="modal-login" class="modal modal-bottom sm:modal-middle">
+        <div class="modal-box relative">
+            <button class="btn btn-sm btn-circle btn-ghost absolute right-4 top-4" onclick="closeLoginModal()">✕</button>
+            <h3 class="font-bold text-lg">Entrar no Multiverso</h3>
+            <p class="py-2 text-neutral/70">Faça login rápido para desbloquear todas as ferramentas (gratuito).</p>
+            <form id="login-form" onsubmit="event.preventDefault(); doLogin();">
+                <div class="form-control">
+                    <label class="label"><span class="label-text">Nome</span></label>
+                    <input id="login-name" type="text" placeholder="Seu nome" class="input input-bordered focus:input-primary" required>
+                </div>
+                <div class="form-control mt-3">
+                    <label class="label"><span class="label-text">Email</span></label>
+                    <input id="login-email" type="email" placeholder="seu@exemplo.com" class="input input-bordered focus:input-primary" required>
+                </div>
+                <div class="modal-action mt-4">
+                    <button class="btn btn-primary" type="submit">Entrar</button>
+                    <button type="button" class="btn btn-ghost" onclick="closeLoginModal()">Cancelar</button>
+                </div>
+            </form>
+            <div class="text-xs text-neutral/60 mt-2">Ao entrar, seus itens são salvos localmente neste dispositivo.</div>
+        </div>
+    </div>
+
+    <script>
+        // Initial setup
+        document.getElementById('year').textContent = new Date().getFullYear();
+        // Navigation and SPA behavior
+        const sections = ['home','features','gallery','app','about','contact'];
+        function showSection(id) {
+            sections.forEach(s => {
+                const el = document.getElementById(s);
+                if (el) el.classList.toggle('hidden', s !== id);
+            });
+            // animate reveal items
+            setTimeout(() => {
+                document.querySelectorAll('#' + id + ' .reveal').forEach((r, idx) => {
+                    r.classList.add('show');
+                });
+            }, 60);
+
+            // update nav underline (desktop)
+            updateNavUnderline();
+        }
+
+        function navigate(target) {
+            showSection(target);
+            // special protection logic: if app and not logged, open login
+            if (target === 'app' && !isLogged()) {
+                openLoginModal();
+                // keep app visible but tools disabled (they are visually disabled)
+            }
+            // update CTA focus/active
+            setActiveNav(target);
+        }
+
+        // Mobile nav toggle
+        function toggleMobileNav() {
+            const m = document.getElementById('mobile-nav');
+            m.classList.toggle('hidden');
+        }
+
+        // Login modal controls
+        function openLoginModal() {
+            const modal = document.getElementById('modal-login');
+            modal.classList.add('modal-open');
+        }
+        function closeLoginModal() {
+            const modal = document.getElementById('modal-login');
+            modal.classList.remove('modal-open');
+        }
+
+        // Auth (mock)
+        function isLogged() {
+            return localStorage.getItem('spider_logged') === '1';
+        }
+        function doLogin() {
+            const name = document.getElementById('login-name').value.trim();
+            const email = document.getElementById('login-email').value.trim();
+            if (!name || !email) return;
+            localStorage.setItem('spider_logged', '1');
+            localStorage.setItem('spider_user', name);
+            updateAuthUI();
+            closeLoginModal();
+            // Unlock app features
+            unlockApp();
+            // navigate to app
+            navigate('app');
+        }
+        function logout() {
+            localStorage.removeItem('spider_logged');
+            localStorage.removeItem('spider_user');
+            updateAuthUI();
+            lockApp();
+            navigate('home');
+        }
+
+        function updateAuthUI() {
+            const logged = isLogged();
+            document.getElementById('btn-login').classList.toggle('hidden', logged);
+            const btnLogout = document.getElementById('btn-logout');
+            btnLogout.classList.toggle('hidden', !logged);
+            const userName = localStorage.getItem('spider_user') || 'Você';
+            document.getElementById('user-name').textContent = userName;
+            // Update app tools enabled state
+            if (logged) unlockApp(); else lockApp();
+        }
+
+        // App gating: enable/disable interactive elements
+        function unlockApp() {
+            const appTools = document.getElementById('app-tools');
+            const appCollection = document.getElementById('app-collection');
+            if (appTools) {
+                appTools.classList.remove('disabled-blur');
+                appTools.setAttribute('aria-hidden','false');
+            }
+            if (appCollection) {
+                appCollection.classList.remove('disabled-blur');
+                appCollection.setAttribute('aria-hidden','false');
+            }
+        }
+        function lockApp() {
+            const appTools = document.getElementById('app-tools');
+            const appCollection = document.getElementById('app-collection');
+            if (appTools) {
+                appTools.classList.add('disabled-blur');
+                appTools.setAttribute('aria-hidden','true');
+            }
+            if (appCollection) {
+                appCollection.classList.add('disabled-blur');
+                appCollection.setAttribute('aria-hidden','true');
+            }
+        }
+
+        // Use tool (protected actions)
+        function useTool(action) {
+            if (!isLogged()) {
+                openLoginModal();
+                return;
+            }
+            // Mock actions
+            if (action === 'simulator') {
+                alert('Universo gerado! (mock)');
+            } else if (action === 'randomize') {
+                alert('Parâmetros aleatórios aplicados! (mock)');
+            } else if (action === 'equip') {
+                alert('Item equipado! (mock)');
+            }
+        }
+
+        // Navigation underline and active state
+        function setActiveNav(target) {
+            document.querySelectorAll('.menu-item').forEach(mi => {
+                mi.classList.toggle('active', mi.dataset.link === target);
+            });
+        }
+
+        function updateNavUnderline() {
+            const nav = document.querySelector('.menu');
+            const underline = document.getElementById('nav-underline');
+            if (!nav || !underline) return;
+            const active = nav.querySelector('.menu-item.active') || nav.querySelector('.menu-item');
+            if (!active) return;
+            const navRect = nav.getBoundingClientRect();
+            const rect = active.getBoundingClientRect();
+            underline.style.width = rect.width + 'px';
+            underline.style.left = (rect.left - navRect.left) + 'px';
+        }
+
+        // Setup initial state & event listeners
+        window.addEventListener('load', () => {
+            // Show home initially
+            showSection('home');
+            updateAuthUI();
+            // set initial underline after render
+            setTimeout(updateNavUnderline, 120);
+            // close modal on outside click
+            document.addEventListener('click', (e) => {
+                const modal = document.getElementById('modal-login');
+                if (modal.classList.contains('modal-open')) {
+                    const box = modal.querySelector('.modal-box');
+                    if (!box.contains(e.target) && !e.target.closest('#btn-login')) {
+                        // don't auto-close to require explicit action
+                    }
+                }
+            });
+        });
+        window.addEventListener('resize', updateNavUnderline);
+
+        // Keep SPA nav links in page content acting like pages:
+        document.querySelectorAll('[data-link]').forEach(el => {
+            el.addEventListener('click', (e) => {
+                e.preventDefault();
+                const link = el.dataset.link;
+                if (link) navigate(link);
+            });
+        });
+
+        // accessibility: pressing Escape closes modal
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeLoginModal();
+        });
+    </script>
+</body>
+</html>
